@@ -1,0 +1,26 @@
+name: Publish gem
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+      - name: Run tests
+        run: bundle exec rake test
+      - name: Check tag matches version
+        run: |
+          V=$(ruby -r ./lib/token_bucket_lite/version -e 'print TokenBucketLite::VERSION')
+          [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "Tag ${GITHUB_REF_NAME} != version v$V"; exit 1; }
+      - name: Build and push
+        env:
+          GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
+        run: |
+          gem build token_bucket_lite.gemspec
+          gem push token_bucket_lite-*.gem
