@@ -8,18 +8,19 @@ on:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - uses: actions/checkout@v4
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3'
+      - name: Configure RubyGems credentials
+        uses: rubygems/configure-rubygems-credentials@main
+        with:
+          owner: "258661"
       - name: Build
         run: gem build token_bucket_lite.gemspec
-      - name: Check secret
-        run: '[ -n "$GEM_HOST_API_KEY" ] && echo "secret OK" || echo "secret EMPTY"'
-        env:
-          GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
       - name: Push
         run: gem push token_bucket_lite-*.gem
-        env:
-          GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
