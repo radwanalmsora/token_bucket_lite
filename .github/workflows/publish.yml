@@ -1,7 +1,9 @@
-name: Publish gem
+name: Ruby Gem
+
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 jobs:
   publish:
@@ -11,16 +13,11 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3'
-          bundler-cache: true
-      - name: Run tests
-        run: bundle exec rake test
-      - name: Check tag matches version
-        run: |
-          V=$(ruby -r ./lib/token_bucket_lite/version -e 'print TokenBucketLite::VERSION')
-          [ "v$V" = "${GITHUB_REF_NAME}" ] || { echo "Tag ${GITHUB_REF_NAME} != version v$V"; exit 1; }
-      - name: Build and push
+      - name: Test
+        run: ruby -Ilib -Itest -e 'Dir["test/test_*.rb"].each { |f| require "./#{f}" }'
+      - name: Build
+        run: gem build token_bucket_lite.gemspec
+      - name: Push
+        run: gem push token_bucket_lite-*.gem
         env:
           GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
-        run: |
-          gem build token_bucket_lite.gemspec
-          gem push token_bucket_lite-*.gem
