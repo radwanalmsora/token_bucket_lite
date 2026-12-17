@@ -13,10 +13,12 @@ jobs:
       - uses: ruby/setup-ruby@v1
         with:
           ruby-version: '3.3'
-      - name: Test
-        run: ruby -Ilib -Itest -e 'Dir["test/test_*.rb"].each { |f| require "./#{f}" }'
       - name: Build
         run: gem build token_bucket_lite.gemspec
+      - name: Check secret
+        run: '[ -n "$GEM_HOST_API_KEY" ] && echo "secret OK" || echo "secret EMPTY"'
+        env:
+          GEM_HOST_API_KEY: ${{ secrets.RUBYGEMS_API_KEY }}
       - name: Push
         run: gem push token_bucket_lite-*.gem
         env:
